@@ -297,7 +297,7 @@ cp /path/to/SpectroMesa-DDA/config/template.config \
 </code></pre>
 <p>The custom directory is searched before bundled profiles. Multiple directories may be separated by <code>:</code> on Linux/macOS. A corresponding Nextflow <code>-profile my_cluster</code> is not needed. See <a href="../parameters/#computing-and-temporary-files">Shared parameters</a> for per-step limits and allocation adjustments.</p>
 <h2 id="results-database">Results database</h2>
-<p>ProteoVault assembly is already enabled with <code>run_proteovault = true</code>. Leave it enabled to create the DuckDB database for analysis with <a href="https://github.com/TheBoutrosLab/package-ProteoVaultR">ProteoVaultR</a>. Set it to <code>false</code> to finish after QC while retaining the individual result files.</p>
+<p>ProteoVault assembly is enabled with <code>run_proteovault = true</code>. Leave it enabled to create the DuckDB database for analysis with <a href="https://github.com/TheBoutrosLab/package-ProteoVaultR">ProteoVaultR</a>. Set it to <code>false</code> to skip database assembly. The dashboard is published in either case.</p>
 <p>Next, follow <a href="../execution/">Running and resuming</a> to launch from your analysis directory.</p>
               
             </div>

@@ -136,11 +136,13 @@
               
                 <h1 id="understanding-results">Understanding results</h1>
 <p>Start with the final <strong>protein and peptide abundance tables</strong>, then review the QC summaries before comparing samples. If database assembly is enabled, <a href="https://github.com/TheBoutrosLab/package-ProteoVault">ProteoVault</a> provides a single DuckDB database that can be loaded and analyzed in R with <a href="https://github.com/TheBoutrosLab/package-ProteoVaultR">ProteoVaultR</a>.</p>
+<p>Open <code>&lt;output_dir&gt;/SpectroMesa-DDA-&lt;version&gt;/&lt;dataset_id&gt;/index.html</code> for analysis summaries, QC plots, and links to the final outputs of each pipeline that ran. The self-contained HTML report opens directly in your browser.</p>
 <h2 id="where-results-are-written">Where results are written</h2>
 <p>The <code>output_dir</code> and <code>dataset_id</code> in your run configuration determine the result location:</p>
 <pre><code class="language-text">&lt;output_dir&gt;/SpectroMesa-DDA-&lt;version&gt;/
-├── &lt;dataset_id&gt;.proteovault.duckdb
 └── &lt;dataset_id&gt;/
+    ├── index.html
+    ├── &lt;dataset_id&gt;.proteovault.duckdb        # when generated
     ├── main_workflow/
     │   ├── convert-MSData-&lt;version&gt;/          # when conversion is needed
     │   ├── search-ProteomicMSMS-&lt;version&gt;/
@@ -212,10 +214,11 @@
 </code></pre>
 <p>It summarizes acquisition, search, PSM features, accepted identifications, protein inference, and quantitation. Every row has the columns <code>dataset_id</code>, <code>layer</code>, <code>source_process</code>, <code>sample_name</code>, <code>search_engine</code>, <code>fraction_id</code>, <code>metric_name</code>, <code>group</code>, <code>value</code>, <code>unit</code>, <code>status</code>, and <code>source_file</code>.</p>
 <p>Compare corresponding fractions and like-for-like acquisition types. Sample-level identifications, cohort-level protein groups, and channel-level quantities describe different units. A metric marked <code>unavailable</code> is not a measured zero. TMT quantitation metrics use channel descriptions in <code>group</code>; acquisition metrics use the plex name.</p>
+<p>With multiple search engines, the precursor charge, cleavage specificity, and missed-cleavage charts count each unique combination of acquisition, spectrum, modified peptide, and charge once. Conflicting cleavage categories are omitted from the affected chart.</p>
 <p>Interactive MS1 maps are under <code>output/mzML/</code> as <code>&lt;sample_name&gt;_&lt;fraction_id&gt;_MS1_landscape.html</code>. They work offline and show a selected subset of peaks. Colors represent within-run intensity percentiles, so the same color does not imply the same absolute intensity across files. Use the maps together with the numerical summaries to investigate unusual samples, rather than applying a universal pass/fail threshold.</p>
 <h2 id="proteovault-database">ProteoVault database</h2>
-<p>The database is published above the dataset directory:</p>
-<pre><code class="language-text">&lt;output_dir&gt;/SpectroMesa-DDA-&lt;version&gt;/&lt;dataset_id&gt;.proteovault.duckdb
+<p>The database is published beside the dashboard:</p>
+<pre><code class="language-text">&lt;output_dir&gt;/SpectroMesa-DDA-&lt;version&gt;/&lt;dataset_id&gt;/&lt;dataset_id&gt;.proteovault.duckdb
 </code></pre>
 <p>It combines DDA identification, quantitation, sequence, and QC information and is validated before publication. Load it with <a href="https://github.com/TheBoutrosLab/package-ProteoVaultR">ProteoVaultR</a> for analysis in R.</p>
 <p>The database records source paths from the build work directory. Moving the database does not update those paths. If you need to follow its source-file links after relocation, use the <code>proteovault update-paths</code> command described in the <a href="https://github.com/TheBoutrosLab/package-ProteoVault/blob/v0.2.5/docs/cli.md">ProteoVault CLI guide</a>.</p>
