@@ -1,6 +1,6 @@
 process build_proteovault {
     container params.docker_image_proteovault
-    publishDir "${params.metapipeline_output_dir}",
+    publishDir "${params.output_dir_base}",
         mode: 'copy', pattern: '*.proteovault.duckdb'
 
     input:

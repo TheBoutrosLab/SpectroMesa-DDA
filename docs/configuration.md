@@ -194,6 +194,6 @@ The custom directory is searched before bundled profiles. Multiple directories m
 
 ## Results database
 
-ProteoVault assembly is already enabled with `run_proteovault = true`. Leave it enabled to create the DuckDB database for analysis with [ProteoVaultR](https://github.com/TheBoutrosLab/package-ProteoVaultR). Set it to `false` to finish after QC while retaining the individual result files.
+ProteoVault assembly is enabled with `run_proteovault = true`. Leave it enabled to create the DuckDB database for analysis with [ProteoVaultR](https://github.com/TheBoutrosLab/package-ProteoVaultR). Set it to `false` to skip database assembly. The dashboard is published in either case.
 
 Next, follow [Running and resuming](execution.md) to launch from your analysis directory.

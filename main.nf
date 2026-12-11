@@ -19,6 +19,8 @@ include { call_quantitate_protein } from './module/call_quantitate_protein.nf'
 include { create_qc_inputs } from './module/create_qc_inputs.nf'
 include { call_qc_dda } from './module/call_qc_dda.nf'
 include { build_proteovault } from './module/build_proteovault.nf'
+include { prepare_dashboard } from './module/prepare_dashboard.nf'
+include { render_dashboard } from './module/render_dashboard.nf'
 
 // Search and quantitation accept multiple mzML fractions per sample or plex.
 def needsMSDataConversion(String inputCsv) {
@@ -174,10 +176,12 @@ workflow {
     proteinConfig = create_config_json.out.config.filter { n, c, r -> n == 'quantitate_ProteomicProtein' }.map { n, c, r -> [c, r] }
     qcConfig = create_config_json.out.config.filter { n, c, r -> n == 'qc_ProteomicDDA' }.map { n, c, r -> [c, r] }
 
+    convertedStage = Channel.empty()
     if (needsMSDataConversion(params.input_csv)) {
         rawSamples = readRawCsv(params.input_csv)
         create_conversion_csv(rawSamples)
         call_convert_msdata(create_conversion_csv.out.input.combine(convertConfig))
+        convertedStage = call_convert_msdata.out.result.map { records, directory -> directory }
         create_converted_input(call_convert_msdata.out.result)
         samples = readMzMLCsv(create_converted_input.out.input)
     } else {
@@ -241,6 +245,7 @@ workflow {
     call_qc_dda(create_qc_inputs.out.input.combine(qcConfig),
         file(params.experiment_type == 'TMT' ? params.channel_csv : params.input_csv))
 
+    vaultName = Channel.value('')
     if (params.run_proteovault && !params.validate_ProteomicPSM.run_protloom) {
         build_proteovault(
             call_search_msms.out.result.map { records, dir -> dir },
@@ -253,5 +258,30 @@ workflow {
             file(params.decoy_database),
             file(params.experiment_type == 'TMT' ? params.channel_csv : params.input_csv)
         )
+        vaultName = build_proteovault.out.database.map { it.name }.first()
     }
+
+    reportStages = convertedStage.mix(
+        call_search_msms.out.result.map { records, directory -> directory },
+        call_validate_psm.out.result.map { records, directory, mzmlCsv -> directory },
+        quantResult.map { records, directory, unfilteredCsv -> directory }
+    ).toList().map { paths -> paths.sort { it.name } }
+    dashboardSource = file("${projectDir}/src/dashboard", checkIfExists: true)
+    prepare_dashboard(
+        file(params.input_csv),
+        file("${params.log_output_dir}/nextflow-log/params.json", checkIfExists: true),
+        file("${params.log_output_dir}/nextflow-log/trace.txt"),
+        create_validation_csv.out.input.map { records, searchCsv, mzmlCsv -> searchCsv }.first(),
+        create_quant_inputs.out.input.map { records, validationDir, filteredCsv, mzmlCsv, unfilteredCsv ->
+            filteredCsv
+        }.first(),
+        create_qc_inputs.out.input.map { mzmlCsv, searchCsv, filteredCsv, featuresCsv,
+            proteinGroups, proteinQuant, peptideQuant -> tuple(mzmlCsv, featuresCsv) }.first(),
+        call_quantitate_protein.out.result.first(),
+        call_qc_dda.out.result.first(),
+        reportStages,
+        vaultName,
+        dashboardSource
+    )
+    render_dashboard(prepare_dashboard.out.data, dashboardSource)
 }

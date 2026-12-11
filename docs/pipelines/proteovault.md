@@ -10,7 +10,11 @@
 
 ## Inputs and outputs
 
-All inputs are supplied automatically. The output is `<dataset_id>.proteovault.duckdb` under `<output_dir>/SpectroMesa-DDA-<version>/`, above the dataset's analysis directory. The individual analysis outputs remain available alongside the database.
+SpectroMesa-DDA supplies all inputs automatically. The database is published beside `index.html` in the dataset directory.
+
+```text
+<output_dir>/SpectroMesa-DDA-<version>/<dataset_id>/<dataset_id>.proteovault.duckdb
+```
 
 Load and analyze the database in R using [ProteoVaultR](https://github.com/TheBoutrosLab/package-ProteoVaultR). Source paths stored in the database refer to the build work directory; use `proteovault update-paths` when you need to reconnect those links after moving the results. See the [ProteoVault CLI guide](https://github.com/TheBoutrosLab/package-ProteoVault/blob/v0.2.5/docs/cli.md).
 
@@ -20,7 +24,7 @@ These are shared settings directly inside `params`, without a separate block:
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `run_proteovault` | Boolean | `true` | Already enabled. Set false to finish after QC without assembling the database. |
+| `run_proteovault` | Boolean | `true` | Set to `false` to skip database assembly. |
 | `proteovault_version` | Text | `0.2.5` | ProteoVault image version. Check importer compatibility before changing it. |
 | `docker_image_proteovault` | Text | `ghcr.io/theboutroslab/proteovault:0.2.5` | Container image used to build and validate the database. |
 
