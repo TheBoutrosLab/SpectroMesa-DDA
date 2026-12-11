@@ -2,14 +2,17 @@
 
 Start with the final **protein and peptide abundance tables**, then review the QC summaries before comparing samples. If database assembly is enabled, [ProteoVault](https://github.com/TheBoutrosLab/package-ProteoVault) provides a single DuckDB database that can be loaded and analyzed in R with [ProteoVaultR](https://github.com/TheBoutrosLab/package-ProteoVaultR).
 
+Open `<output_dir>/SpectroMesa-DDA-<version>/<dataset_id>/index.html` for analysis summaries, QC plots, and links to the final outputs of each pipeline that ran. The self-contained HTML report opens directly in your browser.
+
 ## Where results are written
 
 The `output_dir` and `dataset_id` in your run configuration determine the result location:
 
 ```text
 <output_dir>/SpectroMesa-DDA-<version>/
-├── <dataset_id>.proteovault.duckdb
 └── <dataset_id>/
+    ├── index.html
+    ├── <dataset_id>.proteovault.duckdb        # when generated
     ├── main_workflow/
     │   ├── convert-MSData-<version>/          # when conversion is needed
     │   ├── search-ProteomicMSMS-<version>/
@@ -82,14 +85,16 @@ It summarizes acquisition, search, PSM features, accepted identifications, prote
 
 Compare corresponding fractions and like-for-like acquisition types. Sample-level identifications, cohort-level protein groups, and channel-level quantities describe different units. A metric marked `unavailable` is not a measured zero. TMT quantitation metrics use channel descriptions in `group`; acquisition metrics use the plex name.
 
+With multiple search engines, the precursor charge, cleavage specificity, and missed-cleavage charts count each unique combination of acquisition, spectrum, modified peptide, and charge once. Conflicting cleavage categories are omitted from the affected chart.
+
 Interactive MS1 maps are under `output/mzML/` as `<sample_name>_<fraction_id>_MS1_landscape.html`. They work offline and show a selected subset of peaks. Colors represent within-run intensity percentiles, so the same color does not imply the same absolute intensity across files. Use the maps together with the numerical summaries to investigate unusual samples, rather than applying a universal pass/fail threshold.
 
 ## ProteoVault database
 
-The database is published above the dataset directory:
+The database is published beside the dashboard:
 
 ```text
-<output_dir>/SpectroMesa-DDA-<version>/<dataset_id>.proteovault.duckdb
+<output_dir>/SpectroMesa-DDA-<version>/<dataset_id>/<dataset_id>.proteovault.duckdb
 ```
 
 It combines DDA identification, quantitation, sequence, and QC information and is validated before publication. Load it with [ProteoVaultR](https://github.com/TheBoutrosLab/package-ProteoVaultR) for analysis in R.

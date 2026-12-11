@@ -120,8 +120,8 @@ The current cases are:
 | Case | Coverage | ProteoVault |
 | --- | --- | --- |
 | `test_integration_MSFragger_LFQ_Protein` | MSFragger, two fractions per LFQ sample, ProteinProphet, QC | Disabled in the test configuration |
-| `test_integration_Sage_LFQ_Protein` | Sage on the same fractionated LFQ fixture, ProteinProphet, QC | Enabled |
-| `test_integration_MSFragger_TMT_Protein` | MSFragger, three fractions per TMT plex, experimental feature-based TMT with MAD normalization, ProteinProphet, QC | Disabled in the test configuration |
+| `test_integration_Sage_LFQ_Protein` | Sage on the same fractionated LFQ fixture, MSBooster, ProteinProphet, QC | Enabled |
+| `test_integration_MSFragger_TMT_Protein` | MSFragger, three fractions per TMT plex, MSBooster, experimental feature-based TMT with MAD normalization, ProteinProphet, QC | Enabled |
 | `test_integration_MSFragger_TMT_Reindexed` | Two fractions per TMT plex, spectrum reindexing, scan-based TMT, ProteinProphet, QC | Enabled |
 | `test_integration_MSFragger_TMT_RAW` | RAW conversion, one acquisition per TMT plex, scan-based TMT, ProteinProphet, QC | Enabled |
 
