@@ -42,8 +42,12 @@ def acquisition_rows(path: Path) -> list[dict[str, str]]:
 
 def identification_summary(inputs: argparse.Namespace, combined: bool) -> tuple[dict, dict]:
     """Collect cohort peptide totals and combined PSM counts when requested."""
-    search_root = next(root for root in inputs.stages if root.name.startswith("search-ProteomicMSMS-"))
-    validation_root = next(root for root in inputs.stages if root.name.startswith("validate-ProteomicPSM-"))
+    search_root = next(
+        root for root in inputs.stages if root.name.startswith("search-ProteomicMSMS-")
+    )
+    validation_root = next(
+        root for root in inputs.stages if root.name.startswith("validate-ProteomicPSM-")
+    )
     by_engine, charges = search_counts(
         read_table(inputs.search_ids, ","), search_root,
         read_table(inputs.acquisition_manifest, ","), combined,

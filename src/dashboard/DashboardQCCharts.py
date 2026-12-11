@@ -101,10 +101,8 @@ def chart_data(metrics: pd.DataFrame) -> dict[str, dict[str, object]]:
     search = select_metrics(metrics, SEARCH)
     features = select_metrics(metrics, FEATURES)
     searches = list(search.groupby("search_engine", sort=True))
-    feature_sets = [
-        (f"{engine} · {route}", rows)
-        for (engine, route), rows in features.groupby(["search_engine", "source_process"], sort=True)
-    ]
+    feature_groups = features.groupby(["search_engine", "source_process"], sort=True)
+    feature_sets = [(f"{engine} · {route}", rows) for (engine, route), rows in feature_groups]
     charts: dict[str, dict[str, object]] = {}
     bars = (
         ("duration", acquisition, "acquisition_duration", "min"),
@@ -137,12 +135,18 @@ def chart_data(metrics: pd.DataFrame) -> dict[str, dict[str, object]]:
             box_series(rows, metric, "target", label) for label, rows in feature_sets
         ]}
 
+    charts.update(category_charts(search, searches, feature_sets))
+    return charts
+
+
+def category_charts(search, searches, feature_sets):
+    """Prepare charge and cleavage distributions from per-source QC counts."""
     charges: set[int] = set()
     for group in search.loc[search["metric_name"].eq("precursor_charge_count"), "group"]:
         match = re.fullmatch(r"all:z(\d+)", group)
         if match:
             charges.add(int(match[1]))
-    charts["charge"] = {"type": "bar", "unit": "Top hits", "series": [
+    charge_chart = {"type": "bar", "unit": "Top hits", "series": [
         bar_series(
             rows, "precursor_charge_count", f"all:z{charge}",
             category_label(f"{charge}+", engine if len(searches) > 1 else ""),
@@ -151,7 +155,7 @@ def chart_data(metrics: pd.DataFrame) -> dict[str, dict[str, object]]:
     ]}
     category_sets = [(label if len(feature_sets) > 1 else "", rows)
                      for label, rows in feature_sets]
-    charts["cleavage"] = {"type": "bar", "unit": "PSMs", "series": [
+    cleavage_chart = {"type": "bar", "unit": "PSMs", "series": [
         bar_series(
             rows,
             f"feature_cleavage_specificity_{category}_psm_count",
@@ -161,10 +165,10 @@ def chart_data(metrics: pd.DataFrame) -> dict[str, dict[str, object]]:
         for category, title in (("full", "Fully specific"), ("semi", "Semi-specific"),
                                 ("none", "Non-specific"))
     ]}
-    charts["missed-cleavages"] = {
+    missed_chart = {
         "type": "bar",
         "unit": "PSMs",
         "series": [series for source, rows in category_sets
                    for series in missed_cleavage_series(rows, source)],
     }
-    return charts
+    return {"charge": charge_chart, "cleavage": cleavage_chart, "missed-cleavages": missed_chart}

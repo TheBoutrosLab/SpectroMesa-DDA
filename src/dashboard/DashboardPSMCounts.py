@@ -4,7 +4,6 @@ import csv
 import math
 import re
 from collections import Counter, defaultdict
-from pathlib import Path
 from xml.etree.ElementTree import iterparse
 
 from DashboardFiles import staged_result_path
@@ -102,6 +101,18 @@ def top_charge_hit(identification, hits, spectrum_files, acquisitions):
     return key, charge
 
 
+def collect_search_file(path, peptides, charge_hits, acquisitions):
+    """Collect peptide sequences and, when requested, keyed top hits from one search."""
+    for identification, spectrum_files in idxml_identifications(path):
+        hits = identification.findall("PeptideHit")
+        peptides.update(filter(None, (unmodified(hit.get("sequence", "")) for hit in hits)))
+        if charge_hits is not None:
+            top = top_charge_hit(identification, hits, spectrum_files, acquisitions)
+            if top is not None:
+                key, charge = top
+                charge_hits[key] = charge
+
+
 def search_counts(search_rows, search_root, acquisition_rows, combined):
     """Read raw hits once for the Overview and the combined charge chart."""
     acquisitions = defaultdict(set)
@@ -110,19 +121,12 @@ def search_counts(search_rows, search_root, acquisition_rows, combined):
     sequences = defaultdict(set)
     charges = {}
     for sample, rows in search_rows.groupby("sample_name", sort=False):
-        charge_hits = {}
+        charge_hits = {} if combined else None
         for row in rows.itertuples(index=False):
-            peptides = sequences[row.search_engine]
-            for identification, spectrum_files in idxml_identifications(
-                staged_result_path(row.idXML, search_root)
-            ):
-                hits = identification.findall("PeptideHit")
-                peptides.update(filter(None, (unmodified(hit.get("sequence", "")) for hit in hits)))
-                if combined:
-                    top = top_charge_hit(identification, hits, spectrum_files, acquisitions[sample])
-                    if top is not None:
-                        key, charge = top
-                        charge_hits[key] = charge
+            collect_search_file(
+                staged_result_path(row.idXML, search_root), sequences[row.search_engine],
+                charge_hits, acquisitions[sample],
+            )
         if charge_hits:
             charges[(sample, "")] = Counter(charge_hits.values())
     return {engine: len(peptides) for engine, peptides in sequences.items()}, charges
@@ -143,25 +147,33 @@ def pin_assignments(path):
             yield key, specificity, min(missed, 2) if missed is not None and missed >= 0 else None
 
 
+def count_enzyme_categories(paths):
+    """Count each undisputed enzyme category once per PSM in an acquisition."""
+    specificity_sets, missed_sets = defaultdict(set), defaultdict(set)
+    for path in paths:
+        for key, specificity, missed in pin_assignments(path):
+            if specificity is not None:
+                specificity_sets[key].add(specificity)
+            if missed is not None:
+                missed_sets[key].add(missed)
+    return tuple(
+        Counter(next(iter(values)) for values in categories.values() if len(values) == 1)
+        for categories in (specificity_sets, missed_sets)
+    )
+
+
 def cleavage_counts(feature_rows, validation_root):
     """Combine enzyme observations per acquisition without repeating a PSM."""
     specificity_by_run, missed_by_run = {}, {}
     msbooster = feature_rows.loc[feature_rows["route"].eq("MSBooster")]
     for acquisition, rows in msbooster.groupby(["sample_name", "fraction_id"], sort=False):
-        specificity_sets, missed_sets = defaultdict(set), defaultdict(set)
-        for source in rows["path"]:
-            for key, specificity, missed in pin_assignments(staged_result_path(source, validation_root)):
-                if specificity is not None:
-                    specificity_sets[key].add(specificity)
-                if missed is not None:
-                    missed_sets[key].add(missed)
-        # Peptide evidence can disagree on enzyme annotations. Omit disputed categories.
-        for output, categories in (
-            (specificity_by_run, specificity_sets), (missed_by_run, missed_sets)
-        ):
-            counts = Counter(next(iter(values)) for values in categories.values() if len(values) == 1)
-            if counts:
-                output[acquisition] = counts
+        specificity, missed = count_enzyme_categories(
+            staged_result_path(source, validation_root) for source in rows["path"]
+        )
+        if specificity:
+            specificity_by_run[acquisition] = specificity
+        if missed:
+            missed_by_run[acquisition] = missed
     return specificity_by_run, missed_by_run
 
 
