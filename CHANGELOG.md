@@ -4,6 +4,10 @@ All notable changes to SpectroMesa-DDA are documented here. The format follows [
 
 ## [Unreleased]
 
+### Changed
+
+- Authenticate docs and release workflows with a GitHub App instead of a personal access token
+
 ## [1.4.0] - 2026-12-11
 
 ### Added
